@@ -258,3 +258,14 @@ jobs:
       # declares, which is why it needs no install step either.
       - name: make swiftlint
         run: make swiftlint
+
+  # The one result that says all three above passed (birdtable/ci).
+  verdict:
+    if: always()
+    needs: [tsan, supply-chain, l1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: birdtable/ci/actions/verdict@077c7642edae75468549a600da9e600842b5730e # main
+        with:
+          needs: ${{ toJSON(needs) }}
