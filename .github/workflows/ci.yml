@@ -82,10 +82,11 @@ jobs:
       skipped: ${{ steps.app.outputs.skipped }}
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - id: changes
         uses: birdtable/ci/actions/changes@077c7642edae75468549a600da9e600842b5730e # main
         with:
@@ -128,7 +129,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: make tsan
         run: make tsan
 
@@ -149,7 +152,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # ⚠ The subdirectory, not the repository root. `google/osv-scanner-action`
       # itself is a marketplace listing — an action.yml with branding and no
       # `runs:` — and using it fails the job in two seconds with "Top level
@@ -189,7 +194,9 @@ jobs:
 
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Recorded, not configured. When a run starts failing because the runner
       # image moved to a different default Xcode, this is the step that says
