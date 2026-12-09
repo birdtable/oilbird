@@ -51,7 +51,10 @@
 name: CI
 
 on:
+  # main alone: a push to a branch has no base to compare with, so it would run
+  # both macOS jobs for a change that `changes` leaves out of the pull request.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -66,6 +69,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Whether a pull request changes anything the two macOS jobs read
+  # (birdtable/ci, docs/selection.md). Documents and the changelog do not;
+  # README.md, its pictures and docs/sample do: `make lint` and the gate
+  # script read them. Anything it cannot place, and every run that is not a
+  # pull request, runs both.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.app.outputs.app }}
+      skipped: ${{ steps.app.outputs.skipped }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - id: changes
+        uses: birdtable/ci/actions/changes@077c7642edae75468549a600da9e600842b5730e # main
+        with:
+          select: paths
+          macos: never
+          os-pr: '["ubuntu-latest"]'
+          whole-tree-checks: |
+            appdocs README.md
+            appdocs docs/images/**
+            appdocs docs/sample/**
+      - id: app
+        env:
+          TEST: ${{ steps.changes.outputs.test }}
+          DOCS: ${{ fromJSON(steps.changes.outputs.checks).appdocs }}
+        run: |
+          if [ "$TEST" = false ] && [ "$DOCS" = false ]; then
+            echo 'app=false' >> "$GITHUB_OUTPUT"
+            echo 'skipped=["tsan", "l1"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'app=true' >> "$GITHUB_OUTPUT"
+            echo 'skipped=[]' >> "$GITHUB_OUTPUT"
+          fi
+
   # ⚠ Two jobs beside `l1`, and they are SEPARATE on purpose rather than for
   # tidiness. `l1` is the one whose evidence is "the build and the gates need
   # nothing fetched or configured beyond a checkout", and the absence of an
@@ -79,6 +122,8 @@ jobs:
   # times the run — which is the other reason it is not in `l1`.
   tsan:
     name: Thread Sanitizer
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -120,6 +165,8 @@ jobs:
 
   l1:
     name: L1 — build, test, lint, gate
+    needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     # ⚠ macos-26, and the version is load-bearing rather than housekeeping.
     #
     # SwiftTUI declares `swift-tools-version: 6.3`. macos-15 ships Xcode 16.4,
@@ -259,13 +306,16 @@ jobs:
       - name: make swiftlint
         run: make swiftlint
 
-  # The one result that says all three above passed (birdtable/ci).
+  # The one result that says every job above passed, or was left out by
+  # `changes` (birdtable/ci).
   verdict:
     if: always()
-    needs: [tsan, supply-chain, l1]
+    needs: [changes, tsan, supply-chain, l1]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: birdtable/ci/actions/verdict@077c7642edae75468549a600da9e600842b5730e # main
         with:
           needs: ${{ toJSON(needs) }}
+          may-skip: '["tsan", "l1"]'
+          skip: ${{ needs.changes.outputs.skipped }}
