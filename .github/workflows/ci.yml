@@ -71,14 +71,17 @@ jobs:
   # nothing fetched or configured beyond a checkout", and the absence of an
   # install step in it is that evidence. The two below build nothing and gate
   # no Swift; keeping them out of `l1` keeps that
-  # claim reviewable. They also run in parallel, so neither is on the clock a
-  # pull request waits for.
+  # claim reviewable. `tsan` waits for `l1`, so that one run holds one macOS
+  # runner at a time: the organisation has few of them.
 
   # Data races behind `@unchecked Sendable`, which is a promise the Swift 6
   # compiler accepts and never checks. Slow — the sanitizer costs about five
   # times the run — which is the other reason it is not in `l1`.
   tsan:
     name: Thread Sanitizer
+    needs: [l1]
+    # A red `l1` does not skip it: both results are wanted from one run.
+    if: ${{ !cancelled() }}
     runs-on: macos-26
     timeout-minutes: 30
     steps:
