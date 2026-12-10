@@ -1,5 +1,5 @@
-# The pull request's title, description, branch name and commit messages, read for what a public
-# repository must not carry. What it refuses: birdtable/ci docs/public-text.md.
+# .github/workflows/public-text.yml: birdtable/ci's public-text check, on every edit of the pull request.
+# What it reads and why: birdtable/ci docs/public-text.md
 name: public-text
 on:
   pull_request:
