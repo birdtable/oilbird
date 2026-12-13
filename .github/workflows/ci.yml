@@ -43,7 +43,7 @@ permissions:
   contents: read
 jobs:
   ci:
-    uses: birdtable/ci/.github/workflows/make-lib.yml@e70b0cb2cafbc34b465d71afe0e89d9db552b9b3 # birdtable/ci#80, until it lands on main
+    uses: birdtable/ci/.github/workflows/make-lib.yml@f6d23e765dab09d83152eff1d5c753d1a5b2c015 # birdtable/ci#80, until it lands on main
     with:
       targets: >-
         [{"target": "tsan", "runner": "macos-26"},
