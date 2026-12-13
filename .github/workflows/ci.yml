@@ -34,7 +34,10 @@ on:
 # group starts with this file's name. What it reads: birdtable/ci docs/own-ci.md
 concurrency:
   group: >-
-    ${{ github.event_name != 'pull_request' && format('ci-{0}', github.run_id)
+    ${{ github.event_name != 'pull_request' && github.ref_type == 'tag' && format('ci-release-{0}', github.ref_name)
+    || github.event_name != 'pull_request' && format('ci-{0}', github.run_id)
+    || github.event.action == 'labeled' && !contains(fromJSON('["ci:full","ci:os","ci:race-all"]'), github.event.label.name) && format('ci-label-{0}', github.run_id)
+    || github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.body && format('ci-unread-{0}', github.run_id)
     || startsWith(github.head_ref, 'drain-') && (github.event.pull_request.draft != true && github.event.action != 'synchronize' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && format('ci-{0}', github.ref)
     || !startsWith(github.head_ref, 'drain-') && contains(github.event.pull_request.labels.*.name, 'ci:full') && format('ci-ci-full-{0}', github.ref)
     || format('ci-{0}', github.run_id) }}
@@ -43,7 +46,7 @@ permissions:
   contents: read
 jobs:
   ci:
-    uses: birdtable/ci/.github/workflows/make-lib.yml@22a9f0ab7dcaa942c6b5ee3f2dee0b333b99cae3 # main
+    uses: birdtable/ci/.github/workflows/make-lib.yml@a46dbc584e4c02468156a8cc0f14cd79fb9aaa85 # main
     with:
       targets: >-
         [{"target": "tsan", "runner": "macos-26"},
