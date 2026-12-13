@@ -43,7 +43,7 @@ permissions:
   contents: read
 jobs:
   ci:
-    uses: birdtable/ci/.github/workflows/make-lib.yml@efe11b259800de58961e77cdf23a02e280aef12a # main
+    uses: birdtable/ci/.github/workflows/make-lib.yml@22a9f0ab7dcaa942c6b5ee3f2dee0b333b99cae3 # main
     with:
       targets: >-
         [{"target": "tsan", "runner": "macos-26"},
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: birdtable/ci/actions/verdict@efe11b259800de58961e77cdf23a02e280aef12a # main
+      - uses: birdtable/ci/actions/verdict@22a9f0ab7dcaa942c6b5ee3f2dee0b333b99cae3 # main
         with:
           needs: ${{ toJSON(needs) }}
           own-ci: true
