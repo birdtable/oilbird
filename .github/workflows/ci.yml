@@ -29,21 +29,21 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-# birdtable/ci's standard concurrency block: a pull request or a dispatch cancels this file's older run
-# on the same ref, and no other run is ever cancelled. What it reads: birdtable/ci docs/own-ci.md
+# birdtable/ci's standard concurrency block, skein's: a newer run of a drain's ready pull request, or of
+# a pull request labelled ci:full, cancels the older one; no other run is ever cancelled, and each
+# group starts with this file's name. What it reads: birdtable/ci docs/own-ci.md
 concurrency:
   group: >-
-    ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
-    && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/drain-')
-    && !startsWith(github.head_ref, 'drain-') && !startsWith(github.ref, 'refs/tags/')
-    && !(github.event.action == 'synchronize' && github.event.pull_request.draft)
-    && github.workflow_ref || github.run_id }}
-  cancel-in-progress: true
+    ${{ github.event_name != 'pull_request' && format('ci-{0}', github.run_id)
+    || startsWith(github.head_ref, 'drain-') && (github.event.pull_request.draft != true && github.event.action != 'synchronize' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && format('ci-{0}', github.ref)
+    || !startsWith(github.head_ref, 'drain-') && contains(github.event.pull_request.labels.*.name, 'ci:full') && format('ci-ci-full-{0}', github.ref)
+    || format('ci-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'drain-') || contains(github.event.pull_request.labels.*.name, 'ci:full')) }}
 permissions:
   contents: read
 jobs:
   ci:
-    uses: birdtable/ci/.github/workflows/make-lib.yml@f6d23e765dab09d83152eff1d5c753d1a5b2c015 # birdtable/ci#80, until it lands on main
+    uses: birdtable/ci/.github/workflows/make-lib.yml@efe11b259800de58961e77cdf23a02e280aef12a # main
     with:
       targets: >-
         [{"target": "tsan", "runner": "macos-26"},
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: birdtable/ci/actions/verdict@695ffdbcecf475041e65102a8e2980757e6ac4ab # main
+      - uses: birdtable/ci/actions/verdict@efe11b259800de58961e77cdf23a02e280aef12a # main
         with:
           needs: ${{ toJSON(needs) }}
           own-ci: true
