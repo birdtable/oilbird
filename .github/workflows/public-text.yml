@@ -3,9 +3,20 @@
 name: public-text
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+# birdtable/ci's standard concurrency block, skein's: a newer run of a drain's ready pull request, or of
+# a pull request labelled ci:full, cancels the older one; no other run is ever cancelled, and each
+# group starts with this file's name. What it reads: birdtable/ci docs/own-ci.md
+concurrency:
+  group: >-
+    ${{ github.event_name != 'pull_request' && format('public-text-{0}', github.run_id)
+    || startsWith(github.head_ref, 'drain-') && (github.event.pull_request.draft != true && github.event.action != 'synchronize' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && format('public-text-{0}', github.ref)
+    || !startsWith(github.head_ref, 'drain-') && contains(github.event.pull_request.labels.*.name, 'ci:full') && format('public-text-ci-full-{0}', github.ref)
+    || format('public-text-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'drain-') || contains(github.event.pull_request.labels.*.name, 'ci:full')) }}
 permissions:
   contents: read
 jobs:
   public-text:
-    uses: birdtable/ci/.github/workflows/public-text.yml@main
+    if: ${{ github.event.action != 'synchronize' || !github.event.pull_request.draft }}
+    uses: birdtable/ci/.github/workflows/public-text.yml@efe11b259800de58961e77cdf23a02e280aef12a # main

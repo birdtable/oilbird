@@ -42,9 +42,35 @@ build:
 # builds the test target and its library dependencies — NOT the sibling
 # `oilbird` executable. The idle suite spawns that binary as a real watchdog,
 # so without this it tests whatever was built last.
+#
+# ⚠ The exit code is not the pass condition: the run must end
+# 'N assertions, 0 failed', and a zero-failure run that asserted NOTHING is
+# not a pass. Harness.finish() prints the count and exits 0 whenever the
+# failure list is empty, and the suite has no discovery:
+# Tests/OilbirdKitTests/main.swift is a hand-written registry. Delete a line
+# from it, or land a suite and forget to register it, and the run prints
+# "0 assertions, 0 failed" and exits 0. So the summary line is parsed here,
+# where CI and a Mac both run it: it must be present, it must report zero
+# failures, and the count must be greater than zero.
+TESTLOG := build/test.log
+
 test:
 	@swift build -q $(STRICT)
-	@swift run -q oilbird-tests
+	@mkdir -p build; \
+	  swift run -q oilbird-tests 2>&1 | tee "$(TESTLOG)"; rc=$${PIPESTATUS[0]}; \
+	  summary="$$(grep -E '^[0-9]+ assertions, [0-9]+ failed$$' "$(TESTLOG)" | tail -n 1)"; \
+	  if [ -z "$$summary" ]; then \
+	    echo "test: the suite printed no 'N assertions, M failed' summary (exit $$rc). A run that reports no count is not a pass."; \
+	    exit 1; \
+	  fi; \
+	  asserted="$${summary%% *}"; failed="$${summary##*, }"; failed="$${failed% failed}"; \
+	  if [ "$$rc" -ne 0 ]; then echo "test: the suite exited $$rc: $$summary"; exit 1; fi; \
+	  if [ "$$failed" -ne 0 ]; then echo "test: $$summary"; exit 1; fi; \
+	  if [ "$$asserted" -eq 0 ]; then \
+	    echo "test: the suite asserted nothing. 0 assertions with 0 failures is not a pass: check Tests/OilbirdKitTests/main.swift still registers every suite."; \
+	    exit 1; \
+	  fi; \
+	  echo "test: $$asserted assertions, 0 failed"
 
 # How far the suite reaches, measured rather than assumed.
 #
